@@ -1,0 +1,41 @@
+# PulseWatch AI - Render Blueprint
+# Deploy as a Render "Web Service" (NOT a Static Site).
+# This file lets you use Render's "New +" -> "Blueprint" flow, or you can
+# configure the same values manually in the Render dashboard - see
+# README.md "Render Deployment" for step-by-step instructions.
+#
+# IMPORTANT: Do not add API keys to this file. Set secrets in the Render
+# dashboard under Environment, not in version control.
+
+services:
+  - type: web
+    name: pulsewatch-ai
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: WEB_CONCURRENCY
+        value: "1"
+      - key: ALLOW_PRIVATE_MONITORING
+        value: "false"
+      - key: PRIMARY_AI_PROVIDER
+        value: openai
+      - key: FALLBACK_AI_PROVIDER
+        value: anthropic
+      - key: SECONDARY_FALLBACK_AI_PROVIDER
+        value: gemini
+      - key: DEFAULT_CHECK_INTERVAL_SECONDS
+        value: "60"
+      - key: MIN_CHECK_INTERVAL_SECONDS
+        value: "30"
+      - key: DEFAULT_MONITOR_TIMEOUT_SECONDS
+        value: "10"
+      - key: MAX_CONCURRENT_CHECKS
+        value: "10"
+      - key: FAILURES_BEFORE_INCIDENT
+        value: "3"
+      - key: METRIC_RETENTION_DAYS
+        value: "30"
+      # Set these secrets in the Render dashboard (Environment tab), not here:
+      # OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, DATABASE_URL, SECRET_KEY

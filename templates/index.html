@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ app_name }} - {{ app_subtitle }}</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%233b82f6%22/><path d=%22M15 55 L35 55 L42 30 L55 75 L65 45 L72 55 L85 55%22 stroke=%22white%22 stroke-width=%228%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/></svg>">
+<link rel="stylesheet" href="/static/css/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div class="app-shell" id="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">PW</div>
+      <div class="brand-text">
+        <div class="name">{{ app_name }}</div>
+        <div class="tag">Observability</div>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-item active" data-nav="dashboard"><span class="dot"></span>Dashboard</div>
+      <div class="nav-item" data-nav="live"><span class="dot"></span>Live Monitor</div>
+      <div class="nav-item" data-nav="services"><span class="dot"></span>Services</div>
+      <div class="nav-item" data-nav="status-history"><span class="dot"></span>Status History</div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-label">Intelligence</div>
+      <div class="nav-item" data-nav="alerts"><span class="dot"></span>Alerts<span class="nav-badge" id="nav-alerts-badge">0</span></div>
+      <div class="nav-item" data-nav="incidents"><span class="dot"></span>Incidents<span class="nav-badge" id="nav-incidents-badge">0</span></div>
+      <div class="nav-item" data-nav="anomalies"><span class="dot"></span>Anomalies</div>
+      <div class="nav-item" data-nav="logs"><span class="dot"></span>Logs</div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-group-label">Reporting</div>
+      <div class="nav-item" data-nav="reports"><span class="dot"></span>Reports</div>
+      <div class="nav-item" data-nav="ai-providers"><span class="dot"></span>AI Providers</div>
+      <div class="nav-item" data-nav="settings"><span class="dot"></span>Settings</div>
+    </div>
+
+    <div style="margin-top:auto; padding:14px 10px 4px; font-size:11px;" class="muted">
+      Built by Oleh Datsyk
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <h1 id="page-title">Dashboard</h1>
+        <div class="topbar-sub" id="page-sub">Real-time monitoring overview</div>
+      </div>
+      <div class="topbar-actions">
+        <div class="live-indicator reconnecting" id="live-indicator"><span class="pulse"></span><span id="live-indicator-text">CONNECTING</span></div>
+        <button class="icon-btn" id="notif-btn" title="Notifications">🔔<span id="notif-dot" style="display:none;position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--critical);"></span></button>
+        <button class="icon-btn" id="theme-btn" title="Toggle theme">🌙</button>
+      </div>
+      <div class="notif-dropdown" id="notif-dropdown">
+        <div class="panel-header"><h2>Notifications</h2><span class="link-like small" id="notif-mark-all">Mark all read</span></div>
+        <div id="notif-list"></div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <section class="section active" id="section-dashboard">
+        <div class="card-grid" id="dash-cards"></div>
+        <div class="chart-grid">
+          <div class="panel"><div class="panel-header"><h2>Response Time Over Time</h2></div><div class="panel-body"><div class="chart-wrap"><canvas id="chart-latency"></canvas></div></div></div>
+          <div class="panel"><div class="panel-header"><h2>Checks by Status (24h)</h2></div><div class="panel-body"><div class="chart-wrap"><canvas id="chart-checks-status"></canvas></div></div></div>
+          <div class="panel"><div class="panel-header"><h2>Incidents by Severity</h2></div><div class="panel-body"><div class="chart-wrap"><canvas id="chart-incidents-sev"></canvas></div></div></div>
+          <div class="panel"><div class="panel-header"><h2>Checks Over Time (24h)</h2></div><div class="panel-body"><div class="chart-wrap"><canvas id="chart-checks-time"></canvas></div></div></div>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-header"><h2>Current Service Status</h2></div>
+            <div class="panel-body no-pad table-scroll"><table><thead><tr><th>Service</th><th>Status</th><th>Latency</th><th>HTTP</th><th>Last Check</th></tr></thead><tbody id="dash-services-table"></tbody></table></div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><h2>Recent Alerts</h2></div>
+            <div class="panel-body no-pad table-scroll"><table><thead><tr><th>Service</th><th>Type</th><th>Severity</th></tr></thead><tbody id="dash-alerts-table"></tbody></table></div>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-header"><h2>Recent Incidents</h2></div>
+            <div class="panel-body no-pad table-scroll"><table><thead><tr><th>Title</th><th>Severity</th><th>Status</th></tr></thead><tbody id="dash-incidents-table"></tbody></table></div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><h2>Latest Checks</h2></div>
+            <div class="panel-body no-pad table-scroll"><table><thead><tr><th>Service</th><th>Time</th><th>HTTP</th><th>Latency</th></tr></thead><tbody id="dash-checks-table"></tbody></table></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIVE MONITOR -->
+      <section class="section" id="section-live">
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-header"><h2>Live Service Grid</h2><span class="badge-count" id="live-grid-count">0 services</span></div>
+            <div class="panel-body no-pad table-scroll"><table><thead><tr><th>Service</th><th>Status</th><th>Latency</th><th>Consecutive Failures</th></tr></thead><tbody id="live-grid-table"></tbody></table></div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><h2>Live Event Feed</h2><span class="link-like small" id="live-feed-clear">Clear</span></div>
+            <div class="panel-body" style="max-height:520px; overflow-y:auto;" id="live-feed"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SERVICES -->
+      <section class="section" id="section-services">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Monitored Services</h2>
+            <div class="actions">
+              <button class="btn" id="load-demo-btn">Load Demo Data</button>
+              <button class="btn btn-primary" id="add-service-btn">+ Add Service</button>
+            </div>
+          </div>
+          <div class="panel-body no-pad table-scroll"><table><thead><tr><th>Name</th><th>Status</th><th>URL</th><th>Type</th><th>Importance</th><th>Interval</th><th>Enabled</th><th></th></tr></thead><tbody id="services-table"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- SERVICE DETAIL -->
+      <section class="section" id="section-service-detail">
+        <div class="flex between" style="margin-bottom:14px;">
+          <span class="link-like small" id="back-to-services">&larr; Back to Services</span>
+        </div>
+        <div class="card-grid" id="detail-cards"></div>
+        <div class="chart-grid">
+          <div class="panel"><div class="panel-header"><h2>Latency History</h2></div><div class="panel-body"><div class="chart-wrap"><canvas id="chart-detail-latency"></canvas></div></div></div>
+          <div class="panel"><div class="panel-header"><h2>Availability History</h2></div><div class="panel-body"><div class="chart-wrap"><canvas id="chart-detail-availability"></canvas></div></div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><h2>Recent Checks</h2></div>
+          <div class="panel-body no-pad table-scroll"><table><thead><tr><th>Time</th><th>HTTP</th><th>Latency</th><th>Result</th><th>Error</th></tr></thead><tbody id="detail-checks-table"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- ALERTS -->
+      <section class="section" id="section-alerts">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Alerts</h2>
+            <div class="actions">
+              <select id="alerts-status-filter" style="width:auto;"><option value="">All Status</option><option value="open">Open</option><option value="acknowledged">Acknowledged</option><option value="resolved">Resolved</option></select>
+            </div>
+          </div>
+          <div class="panel-body no-pad table-scroll"><table><thead><tr><th>Service</th><th>Type</th><th>Severity</th><th>Message</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody id="alerts-table"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- INCIDENTS -->
+      <section class="section" id="section-incidents">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Incidents</h2>
+            <div class="actions">
+              <select id="incidents-status-filter" style="width:auto;"><option value="">All Status</option><option value="open">Open</option><option value="investigating">Investigating</option><option value="monitoring">Monitoring</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select>
+            </div>
+          </div>
+          <div class="panel-body no-pad table-scroll"><table><thead><tr><th>#</th><th>Title</th><th>Service</th><th>Severity</th><th>Status</th><th>Started</th><th>Duration</th></tr></thead><tbody id="incidents-table"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- INCIDENT DETAIL -->
+      <section class="section" id="section-incident-detail">
+        <div class="flex between" style="margin-bottom:14px;">
+          <span class="link-like small" id="back-to-incidents">&larr; Back to Incidents</span>
+          <div class="flex gap-8">
+            <button class="btn btn-primary" id="analyse-incident-btn">🤖 AI Incident Analyst</button>
+            <button class="btn" id="resolve-incident-btn">Mark Resolved</button>
+          </div>
+        </div>
+        <div id="incident-detail-header" class="panel"><div class="panel-body" id="incident-detail-body"></div></div>
+        <div id="ai-analysis-container"></div>
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-header"><h2>Timeline</h2></div>
+            <div class="panel-body"><ul class="timeline" id="incident-timeline"></ul></div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><h2>Notes</h2></div>
+            <div class="panel-body">
+              <textarea id="incident-notes" rows="6" placeholder="Add investigation notes..."></textarea>
+              <div class="form-actions"><button class="btn btn-primary btn-sm" id="save-incident-notes">Save Notes</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOGS -->
+      <section class="section" id="section-logs">
+        <div class="panel">
+          <div class="panel-header"><h2>Ingest Logs</h2></div>
+          <div class="panel-body">
+            <label>Paste log text</label>
+            <textarea id="log-paste" rows="6" placeholder="2026-09-02 14:31:07 ERROR [payments-api] Database connection timeout"></textarea>
+            <div class="form-row">
+              <div><label>Or upload a .log/.txt/.json file</label><input type="file" id="log-file" accept=".log,.txt,.json"></div>
+              <div><label>Associate with service (optional)</label><select id="log-service-select"><option value="">None</option></select></div>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" id="ingest-logs-btn">Ingest Logs</button>
+              <button class="btn" id="analyse-logs-btn">🤖 AI Analyse Latest Batch</button>
+            </div>
+            <div id="log-ingest-result" class="small muted" style="margin-top:8px;"></div>
+          </div>
+        </div>
+        <div id="ai-log-analysis-container"></div>
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-header"><h2>Log Entries</h2></div>
+            <div class="panel-body">
+              <input type="text" id="log-search" placeholder="Search message text...">
+            </div>
+            <div class="panel-body no-pad table-scroll" style="max-height:420px; overflow-y:auto;"><table><thead><tr><th>Time</th><th>Level</th><th>Source</th><th>Message</th></tr></thead><tbody id="logs-table"></tbody></table></div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><h2>Detected Error Patterns</h2></div>
+            <div class="panel-body no-pad table-scroll" style="max-height:420px; overflow-y:auto;"><table><thead><tr><th>Type</th><th>Occurrences</th><th>Example</th></tr></thead><tbody id="patterns-table"></tbody></table></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ANOMALIES -->
+      <section class="section" id="section-anomalies">
+        <div class="panel">
+          <div class="panel-header"><h2>Detected Anomalies</h2></div>
+          <div class="panel-body no-pad table-scroll"><table><thead><tr><th>Service</th><th>Detected</th><th>Method</th><th>Baseline</th><th>Observed</th><th>Deviation</th><th></th></tr></thead><tbody id="anomalies-table"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- STATUS HISTORY -->
+      <section class="section" id="section-status-history">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Status Transition History</h2>
+            <div class="actions">
+              <select id="history-service-filter" style="width:auto;"><option value="">All Services</option></select>
+            </div>
+          </div>
+          <div class="panel-body no-pad table-scroll"><table><thead><tr><th>Time</th><th>Service</th><th>Transition</th><th>Reason</th></tr></thead><tbody id="history-table"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- REPORTS -->
+      <section class="section" id="section-reports">
+        <div class="panel">
+          <div class="panel-header"><h2>Generate Report</h2></div>
+          <div class="panel-body">
+            <div class="form-row">
+              <div><label>Report Type</label><select id="report-type"><option value="health_summary">Daily Health Summary</option><option value="executive">Executive Status Report</option><option value="technical_incident">Technical Incident Report</option></select></div>
+              <div id="report-incident-select-wrap" style="display:none;"><label>Incident</label><select id="report-incident-select"></select></div>
+            </div>
+            <div class="form-actions"><button class="btn btn-primary" id="generate-report-btn">Generate</button></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><h2>Report History</h2></div>
+          <div class="panel-body no-pad table-scroll"><table><thead><tr><th>Title</th><th>Type</th><th>AI Generated</th><th>Created</th><th></th></tr></thead><tbody id="reports-table"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- AI PROVIDERS -->
+      <section class="section" id="section-ai-providers">
+        <div class="panel-header" style="border:none; padding-left:0;"><h2>AI Provider Status</h2><button class="btn btn-primary" id="test-all-btn">Test All</button></div>
+        <div class="provider-grid" id="provider-grid"></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="section" id="section-settings">
+        <div class="panel">
+          <div class="panel-header"><h2>Effective Configuration</h2></div>
+          <div class="panel-body"><div class="settings-grid" id="settings-grid"></div>
+          <p class="hint" style="margin-top:14px;">These values come from environment variables (.env). Edit .env and restart the application to change them - see INSTRUCTION.md.</p></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><h2>Appearance</h2></div>
+          <div class="panel-body"><button class="btn" id="settings-theme-btn">Toggle Dark / Light Mode</button></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- Service Modal -->
+<div class="modal-backdrop" id="service-modal-backdrop">
+  <div class="modal wide">
+    <div class="modal-header"><h3 id="service-modal-title">Add Service</h3><span class="icon-btn" id="service-modal-close">✕</span></div>
+    <div class="modal-body">
+      <input type="hidden" id="service-id">
+      <div class="form-row">
+        <div><label>Service Name *</label><input id="service-name" placeholder="DataForge AI"></div>
+        <div><label>Service Type</label><select id="service-type"><option value="website">Website</option><option value="rest_api">REST API</option><option value="health_endpoint">Health Endpoint</option><option value="custom">Custom HTTP Service</option></select></div>
+      </div>
+      <label>URL *</label><input id="service-url" placeholder="https://example.com/api/health">
+      <label>Description</label><textarea id="service-description" rows="2"></textarea>
+      <div class="form-row">
+        <div><label>Expected Status Code</label><input id="service-expected-status" type="number" value="200"></div>
+        <div><label>Importance</label><select id="service-importance"><option value="low">Low</option><option value="normal" selected>Normal</option><option value="high">High</option><option value="critical">Critical</option></select></div>
+      </div>
+      <div class="form-row">
+        <div><label>Check Interval (seconds)</label><input id="service-interval" type="number" value="60"></div>
+        <div><label>Timeout (seconds)</label><input id="service-timeout" type="number" value="10"></div>
+      </div>
+      <div class="form-row">
+        <div><label>Latency Warning (ms)</label><input id="service-warn-ms" type="number" placeholder="1000"></div>
+        <div><label>Latency Critical (ms)</label><input id="service-crit-ms" type="number" placeholder="3000"></div>
+      </div>
+      <label>Tags (comma-separated)</label><input id="service-tags" placeholder="production, api">
+      <div class="form-row">
+        <div><label>Auth Header Name (optional)</label><input id="service-auth-name" placeholder="Authorization"></div>
+        <div><label>Auth Header Value (optional, encrypted at rest)</label><input id="service-auth-value" type="password" placeholder="Bearer ..."></div>
+      </div>
+      <label class="flex gap-8" style="margin-top:14px;"><input type="checkbox" id="service-enabled" style="width:auto;" checked> Enabled</label>
+      <div class="form-actions">
+        <button class="btn" id="service-modal-cancel">Cancel</button>
+        <button class="btn btn-primary" id="service-modal-save">Save Service</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toast-stack"></div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
