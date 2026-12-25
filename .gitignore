@@ -18,6 +18,9 @@ ENV/
 # ---- Environment Variables ----
 .env
 .env.local
+# Locally generated Fernet key that encrypts stored monitoring credentials
+# (security/secrets.py creates it when SECRET_KEY is not set)
+.secret_key
 *.env.backup
 
 # ---- Logs ----
