@@ -1,5 +1,7 @@
 # PulseWatch AI
 
+[![CI](https://github.com/OlehDatsyk/pulsewatch-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/OlehDatsyk/pulsewatch-ai/actions/workflows/ci.yml)
+
 **Real-Time AI Monitoring, Observability & Incident Intelligence Center**
 
 PulseWatch AI is a genuinely functional, full-stack monitoring platform: it makes real HTTP requests to services you register, records real latency and availability data, detects anomalies and status changes with deterministic algorithms, raises alerts and manages incidents automatically, and - only on top of all of that - uses AI (OpenAI, Anthropic Claude, and Google Gemini, with automatic fallback) to explain what the verified data shows. It is not a mockup, not a chatbot wearing a dashboard skin, and it does not fabricate uptime, latency, HTTP statuses, or incidents.
@@ -252,6 +254,8 @@ WS     /ws/monitoring                 Live event feed
 pip install -r requirements.txt
 pytest -q
 ```
+
+GitHub Actions runs the suite on every push and pull request to `main`.
 
 50 tests cover: health/root, service CRUD, SSRF blocking (private IPs, disallowed schemes, redirect/local-dev exception), HTTP checker behavior against **mocked** responses (200/500/timeout/connection-failure/slow-response/recovery via `respx` - no test depends on a real external website), the alert/incident lifecycle (consecutive failures, duplicate-incident prevention, recovery, manual resolution), deterministic anomaly detection, log parsing/pattern detection/prompt-injection-as-data, AI provider fallback (including "no provider configured" and "all providers fail"), and WebSocket connect/broadcast/multi-client-disconnect safety.
 
