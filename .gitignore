@@ -26,6 +26,10 @@ ENV/
 
 # ---- SQLite Database ----
 *.db
+# WAL-mode journal files created next to the database while the app runs
+*.db-wal
+*.db-shm
+*.db-journal
 *.sqlite
 *.sqlite3
 
