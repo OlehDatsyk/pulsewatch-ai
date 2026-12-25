@@ -21,7 +21,7 @@ ENV/
 *.env.backup
 
 # ---- Logs ----
-logs/
+# Log files only: logs/ is also the name of a source package (log parsing).
 *.log
 
 # ---- SQLite Database ----
